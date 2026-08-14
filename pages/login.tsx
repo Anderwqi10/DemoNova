@@ -1,13 +1,11 @@
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/router";
-import { pgLogin, pgRegister, saveSession } from "../src/services/pg.api.service";
+import { pgLogin, saveSession } from "../src/services/pg.api.service";
 
 export default function LoginPage() {
   const router = useRouter();
-  const [mode, setMode] = useState<"login" | "register">("login");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -40,7 +38,7 @@ export default function LoginPage() {
         throw new Error("Auth helper is unavailable");
       }
 
-      const validation = auth.validateCredentials(email, password);
+      const validation = auth.validateCredentials(username, password);
       if (!validation.ok) {
         setError(validation.message);
         return;
@@ -48,9 +46,7 @@ export default function LoginPage() {
 
       setLoading(true);
 
-      const response = mode === "login"
-        ? await pgLogin(validation.email, validation.password)
-        : await pgRegister(validation.email, validation.password, username || undefined);
+      const response = await pgLogin(validation.username, validation.password);
 
       if (!response || !response.success) {
         setError(response?.msg || "Login failed. Please try again.");
@@ -71,44 +67,18 @@ export default function LoginPage() {
       <div className="w-full max-w-md rounded-3xl border border-indigo-900/50 bg-[#0b0d1a]/90 p-8 shadow-2xl shadow-indigo-950/30 backdrop-blur-sm">
         <div className="mb-6">
           <p className="text-xs uppercase tracking-[0.3em] text-cyan-400">novaFi</p>
-          <h1 className="mt-3 text-3xl font-bold text-white">
-            {mode === "login" ? "Welcome back" : "Create account"}
-          </h1>
-        </div>
-
-        <div className="mb-6 flex rounded-2xl bg-[#10162b] p-1 border border-indigo-900/40">
-          {(["login", "register"] as const).map((item) => (
-            <button
-              key={item}
-              type="button"
-              onClick={() => setMode(item)}
-              className={`flex-1 rounded-xl px-4 py-2 text-sm font-semibold transition ${
-                mode === item
-                  ? "bg-gradient-to-r from-cyan-500 to-violet-600 text-white"
-                  : "text-slate-400 hover:text-white"
-              }`}
-            >
-              {item === "login" ? "Log in" : "Register"}
-            </button>
-          ))}
+          <h1 className="mt-3 text-3xl font-bold text-white">Welcome back</h1>
+          <p className="mt-2 text-sm text-slate-500">
+            Demo account: <span className="text-slate-300">nova-demo-user</span> / <span className="text-slate-300">nova2026</span>
+          </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {mode === "register" && (
-            <input
-              type="text"
-              value={username}
-              onChange={(event) => setUsername(event.target.value)}
-              placeholder="Username"
-              className="w-full rounded-xl border border-indigo-900/50 bg-[#0f1528] px-4 py-3 text-white placeholder:text-slate-500 outline-none ring-0 focus:border-cyan-500/70"
-            />
-          )}
-
           <input
-            type="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            placeholder="Email"
+            type="text"
+            value={username}
+            onChange={(event) => setUsername(event.target.value)}
+            placeholder="Username"
             className="w-full rounded-xl border border-indigo-900/50 bg-[#0f1528] px-4 py-3 text-white placeholder:text-slate-500 outline-none ring-0 focus:border-cyan-500/70"
             required
           />
@@ -129,20 +99,9 @@ export default function LoginPage() {
             disabled={loading}
             className="w-full rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 px-4 py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {loading ? "Please wait..." : mode === "login" ? "Log in" : "Create account"}
+            {loading ? "Please wait..." : "Log in"}
           </button>
         </form>
-
-        <div className="mt-6 text-center text-sm text-slate-400">
-          {mode === "login" ? "New here?" : "Already have an account?"}{" "}
-          <button
-            type="button"
-            onClick={() => setMode(mode === "login" ? "register" : "login")}
-            className="font-semibold text-cyan-400 hover:text-cyan-300"
-          >
-            {mode === "login" ? "Create an account" : "Log in"}
-          </button>
-        </div>
       </div>
     </div>
   );

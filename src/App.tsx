@@ -57,6 +57,10 @@ function App({ children }: AppProps) {
     return () => {
       router.events.off("routeChangeComplete", handleRouteChangeComplete);
     };
+  }, [router]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
 
     try {
       const auth = require("../scripts/auth-helper.js");

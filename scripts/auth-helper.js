@@ -1,37 +1,23 @@
-const { Buffer } = require('buffer');
-
 const STORAGE_KEYS = {
   token: 'pg_token',
   user: 'pg_user',
 };
 
+// Login is fully static: no backend, this is the only valid account.
 const DEMO_ACCOUNT = {
-  email: 'nova@demo.com',
+  username: 'nova-demo-user',
   password: 'nova2026',
-  username: 'nova',
   token: 'demo-token-nova-2026',
 };
 
-function matchesDemoAccount(email, password) {
-  return String(email || '').trim().toLowerCase() === DEMO_ACCOUNT.email && String(password || '') === DEMO_ACCOUNT.password;
+function matchesDemoAccount(username, password) {
+  return String(username || '').trim().toLowerCase() === DEMO_ACCOUNT.username && String(password || '') === DEMO_ACCOUNT.password;
 }
 
 function isDemoSession(session) {
   if (!session || !session.token) return false;
-
-  const tokenMatches = session.token === DEMO_ACCOUNT.token;
-  const emailMatches = session.user && String(session.user.email || '').trim().toLowerCase() === DEMO_ACCOUNT.email;
-  const usernameMatches = !session.user || String(session.user.username || '').trim().toLowerCase() === DEMO_ACCOUNT.username;
-
-  return tokenMatches && (emailMatches || usernameMatches);
+  return session.token === DEMO_ACCOUNT.token;
 }
-
-const BASE_URL = (() => {
-  if (typeof process !== 'undefined' && process.env && process.env.REACT_APP_API_URL) {
-    return String(process.env.REACT_APP_API_URL).replace(/\/$/, '');
-  }
-  return 'http://localhost:1357';
-})();
 
 function getStorage() {
   if (typeof window === 'undefined') return null;
@@ -72,41 +58,21 @@ function removeStorageItem(key) {
   }
 }
 
-async function sha256(value) {
-  const text = typeof value === 'string' ? value : String(value);
-
-  if (typeof window !== 'undefined' && window.crypto && window.crypto.subtle) {
-    const data = new TextEncoder().encode(text);
-    const digest = await window.crypto.subtle.digest('SHA-256', data);
-    return Array.from(new Uint8Array(digest))
-      .map((byte) => byte.toString(16).padStart(2, '0'))
-      .join('');
-  }
-
-  try {
-    const crypto = require('crypto');
-    return crypto.createHash('sha256').update(text, 'utf8').digest('hex');
-  } catch {
-    return Buffer.from(text, 'utf8').toString('hex');
-  }
-}
-
-function validateCredentials(email, password) {
-  if (typeof email !== 'string' || typeof password !== 'string') {
+function validateCredentials(username, password) {
+  if (typeof username !== 'string' || typeof password !== 'string') {
     return {
       ok: false,
-      message: 'Email and password are required.',
+      message: 'Username and password are required.',
     };
   }
 
-  const trimmedEmail = email.trim();
+  const trimmedUsername = username.trim();
   const trimmedPassword = password.trim();
 
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!emailRegex.test(trimmedEmail)) {
+  if (!trimmedUsername) {
     return {
       ok: false,
-      message: 'Please enter a valid email address.',
+      message: 'Please enter a username.',
     };
   }
 
@@ -117,19 +83,18 @@ function validateCredentials(email, password) {
     };
   }
 
-  if (matchesDemoAccount(trimmedEmail, trimmedPassword)) {
+  if (!matchesDemoAccount(trimmedUsername, trimmedPassword)) {
     return {
-      ok: true,
-      email: trimmedEmail,
-      password: trimmedPassword,
-      demo: true,
+      ok: false,
+      message: 'Invalid username or password.',
     };
   }
 
   return {
     ok: true,
-    email: trimmedEmail,
+    username: trimmedUsername,
     password: trimmedPassword,
+    demo: true,
   };
 }
 
@@ -160,6 +125,8 @@ function clearSession() {
   }
 }
 
+// Static equivalent of a "verify with the server" check: valid only if the
+// stored session is the demo session, since that's the only account there is.
 async function verifyTokenWithApi() {
   const session = getSession();
   if (!session || !session.token) {
@@ -171,7 +138,6 @@ async function verifyTokenWithApi() {
       ok: true,
       user: session.user || {
         id: 1,
-        email: DEMO_ACCOUNT.email,
         username: DEMO_ACCOUNT.username,
         created_at: new Date().toISOString(),
       },
@@ -179,24 +145,7 @@ async function verifyTokenWithApi() {
     };
   }
 
-  try {
-    const response = await fetch(`${BASE_URL}/api/pg/auth/me`, {
-      method: 'GET',
-      headers: {
-        Authorization: `Bearer ${session.token}`,
-        'Content-Type': 'application/json',
-      },
-    });
-
-    const data = await response.json();
-    if (response.ok && data && data.success) {
-      return { ok: true, user: data.data || session.user, session };
-    }
-
-    return { ok: false, reason: data?.msg || 'Session invalid.' };
-  } catch (error) {
-    return { ok: false, reason: error?.message || 'Network error.' };
-  }
+  return { ok: false, reason: 'Session invalid.' };
 }
 
 function redirectIfAuthenticated(router) {
@@ -223,11 +172,9 @@ function redirectIfAuthenticated(router) {
 
 module.exports = {
   STORAGE_KEYS,
-  BASE_URL,
   DEMO_ACCOUNT,
   matchesDemoAccount,
   isDemoSession,
-  sha256,
   validateCredentials,
   getSession,
   isLoggedIn,

@@ -135,7 +135,7 @@ export function Header() {
                 }}
                 className="hidden sm:inline-flex items-center px-4 py-2 rounded-xl text-sm font-medium border border-indigo-800/50 text-slate-300 hover:border-cyan-500/40 hover:text-white hover:bg-white/5 transition-all"
               >
-                Sign in / Register
+                Sign in
               </Link>
             )}
 

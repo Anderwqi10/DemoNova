@@ -184,7 +184,6 @@ export default function BlogView() {
                   </div>
                   <div className="min-w-0">
                     <div className="text-slate-100 text-sm font-semibold truncate">{user.username}</div>
-                    <div className="text-slate-500 text-xs truncate">{user.email}</div>
                   </div>
                 </div>
                 <button onClick={handleLogout} className="text-slate-600 hover:text-cyan-400 text-xs text-left transition-colors">

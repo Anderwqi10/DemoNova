@@ -2,16 +2,18 @@ const BASE = `${process.env.REACT_APP_API_URL ?? "http://localhost:1357"}/api/pg
 
 type StorageKey = "token" | "user";
 
-const DEMO_EMAIL = "nova@demo.com";
+// Login is fully static: there is no backend, this is the only account.
+const DEMO_USERNAME = "nova-demo-user";
 const DEMO_PASSWORD = "nova2026";
+const DEMO_TOKEN = "demo-token-nova-2026";
 
 const STORAGE_KEYS: Record<StorageKey, string> = {
   token: "pg_token",
   user: "pg_user",
 };
 
-function isDemoCredentials(email: string, password: string) {
-  return email.trim().toLowerCase() === DEMO_EMAIL && password === DEMO_PASSWORD;
+function isDemoCredentials(username: string, password: string) {
+  return username.trim().toLowerCase() === DEMO_USERNAME && password === DEMO_PASSWORD;
 }
 
 function getStorage(): Storage | null {
@@ -83,7 +85,6 @@ function authHeaders() {
 
 export interface PgUser {
   id: number;
-  email: string;
   username: string;
   avatar?: string;
   wallet_address?: string;
@@ -121,39 +122,34 @@ export interface Favorite {
   added_at: string;
 }
 
-// Auth
-export async function pgRegister(email: string, password: string, username?: string) {
-  const res = await fetch(`${BASE}/auth/register`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password, username }),
-  });
-  return res.json();
-}
-
-export async function pgLogin(email: string, password: string) {
-  if (isDemoCredentials(email, password)) {
+// Auth — static, front-end only. The only valid account is the demo account
+// above; there is no backend to register or verify against.
+export async function pgLogin(
+  username: string,
+  password: string
+): Promise<
+  | { success: true; msg: string; data: { token: string; user: PgUser } }
+  | { success: false; msg: string }
+> {
+  if (isDemoCredentials(username, password)) {
     return {
       success: true,
-      msg: "Demo login successful.",
+      msg: "Login successful.",
       data: {
-        token: "demo-token-nova-2026",
+        token: DEMO_TOKEN,
         user: {
           id: 1,
-          email: DEMO_EMAIL,
-          username: "nova",
+          username: DEMO_USERNAME,
           created_at: new Date().toISOString(),
         },
       },
     };
   }
 
-  const res = await fetch(`${BASE}/auth/login`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password }),
-  });
-  return res.json();
+  return {
+    success: false,
+    msg: "Invalid username or password.",
+  };
 }
 
 export async function pgMe(): Promise<{ success: boolean; data?: PgUser }> {
